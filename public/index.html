@@ -3,78 +3,793 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Video call and chat</title>
+  <title>WebRTC Video &amp; Chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    :root { font-family: system-ui, sans-serif; color: #172033; background: #f2f5fa; }
-    body { max-width: 90rem; margin: auto; padding: 1.5rem; }
-    h1 { margin: 0 0 .4rem; }
-    h2 { font-size: 1.1rem; margin: 0; }
-    p { color: #526179; }
-    button, .button { padding: .7rem 1rem; border: 0; border-radius: .5rem; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
-    button:disabled { opacity: .5; cursor: default; }
-    .primary { color: white; background: #1d4ed8; }
-    .secondary { color: #172033; background: #dbe3ee; }
-    .controls, .header, .login-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
-    .header { justify-content: space-between; }
-    .layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(15rem, 1fr); gap: 1rem; margin-top: 1rem; }
-    .videos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); gap: 1rem; }
-    figure { margin: 0; background: #172033; border-radius: .75rem; overflow: hidden; }
-    video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #111827; }
-    figcaption { color: white; padding: .7rem 1rem; }
-    .person { display: flex; align-items: center; gap: .6rem; }
-    .avatar { position: relative; width: 2rem; height: 2rem; border-radius: 50%; display: inline-grid; place-items: center; flex: none; background: #dbe3ee; color: #172033; font-weight: 700; overflow: hidden; }
-    .avatar img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
-    .controls { margin-top: 1rem; }
-    .chat { background: white; border: 1px solid #dfe5ef; border-radius: .75rem; padding: 1rem; display: flex; flex-direction: column; min-height: 22rem; }
-    #chat-log { flex: 1; overflow-y: auto; max-height: 24rem; overflow-wrap: anywhere; }
-    .chat-entry { display: flex; align-items: flex-start; gap: .5rem; margin: .9rem 0; }
-    .chat-entry p { margin: .2rem 0 0; color: #172033; white-space: pre-wrap; }
-    #chat-form { display: flex; gap: .5rem; }
-    #chat-input { flex: 1; min-width: 0; padding: .7rem; border: 1px solid #b8c5d6; border-radius: .5rem; font: inherit; }
-    #error { color: #b42318; }
-    [hidden] { display: none !important; }
-    @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } }
+    :root {
+      --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --bg-canvas: #efebe9;
+      --bg-card: #faf7f5;
+      --bg-white: #ffffff;
+      --espresso-900: #2c1d18;
+      --espresso-800: #3e2723;
+      --espresso-700: #5d4037;
+      --espresso-600: #6d4c41;
+      --latte-500: #8d6e63;
+      --latte-300: #bcaaa4;
+      --latte-200: #d7ccc8;
+      --latte-100: #efeae6;
+      --text-main: #2c1d18;
+      --text-muted: #6d5850;
+      --danger: #b42318;
+      --danger-hover: #912018;
+      --success: #2e7d32;
+      --shadow-sm: 0 2px 8px rgba(44, 29, 24, 0.06);
+      --shadow-md: 0 10px 28px rgba(44, 29, 24, 0.10);
+      --shadow-lg: 0 18px 42px rgba(44, 29, 24, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at top left, #f7f3f0 0%, transparent 45%),
+        radial-gradient(circle at bottom right, #e5dcd7 0%, transparent 50%),
+        var(--bg-canvas);
+      display: flex;
+      flex-direction: column;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    /* Buttons */
+    button, .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.55rem;
+      padding: 0.72rem 1.15rem;
+      border: 1px solid transparent;
+      border-radius: 0.65rem;
+      font: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.12s ease, box-shadow 0.16s ease;
+    }
+
+    button:active:not(:disabled), .button:active {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .primary {
+      color: #fffdf9;
+      background: var(--espresso-700);
+      box-shadow: 0 2px 6px rgba(93, 64, 55, 0.25);
+    }
+
+    .primary:hover:not(:disabled) {
+      background: var(--espresso-800);
+    }
+
+    .secondary {
+      color: var(--espresso-900);
+      background: var(--latte-100);
+      border-color: var(--latte-200);
+    }
+
+    .secondary:hover:not(:disabled) {
+      background: var(--latte-200);
+    }
+
+    .danger {
+      color: #fffdf9;
+      background: var(--danger);
+    }
+
+    .danger:hover:not(:disabled) {
+      background: var(--danger-hover);
+    }
+
+    /* Media toggle active/muted states */
+    #video-toggle::before,
+    #audio-toggle::before,
+    #join::before,
+    #leave::before {
+      content: "";
+      width: 1.05rem;
+      height: 1.05rem;
+      flex: none;
+      background-color: currentColor;
+      -webkit-mask-size: contain;
+      mask-size: contain;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-position: center;
+      mask-position: center;
+    }
+
+    #join::before {
+      -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='23 7 16 12 23 17 23 7'/%3E%3Crect x='1' y='5' width='15' height='14' rx='2' ry='2'/%3E%3C/svg%3E");
+      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='23 7 16 12 23 17 23 7'/%3E%3Crect x='1' y='5' width='15' height='14' rx='2' ry='2'/%3E%3C/svg%3E");
+    }
+
+    #leave::before {
+      -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91'/%3E%3Cline x1='23' y1='1' x2='1' y2='23'/%3E%3C/svg%3E");
+      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91'/%3E%3Cline x1='23' y1='1' x2='1' y2='23'/%3E%3C/svg%3E");
+    }
+
+    #video-toggle::before {
+      -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M23 7l-7 5 7 5V7z'/%3E%3Crect x='1' y='5' width='15' height='14' rx='2' ry='2'/%3E%3C/svg%3E");
+      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M23 7l-7 5 7 5V7z'/%3E%3Crect x='1' y='5' width='15' height='14' rx='2' ry='2'/%3E%3C/svg%3E");
+    }
+
+    #audio-toggle::before {
+      -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z'/%3E%3Cpath d='M19 10v2a7 7 0 0 1-14 0v-2'/%3E%3Cline x1='12' y1='19' x2='12' y2='23'/%3E%3Cline x1='8' y1='23' x2='16' y2='23'/%3E%3C/svg%3E");
+      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z'/%3E%3Cpath d='M19 10v2a7 7 0 0 1-14 0v-2'/%3E%3Cline x1='12' y1='19' x2='12' y2='23'/%3E%3Cline x1='8' y1='23' x2='16' y2='23'/%3E%3C/svg%3E");
+    }
+
+    #video-toggle[aria-pressed="false"],
+    #audio-toggle[aria-pressed="false"] {
+      background: #fbeae8;
+      color: var(--danger);
+      border-color: #f3c6c2;
+    }
+
+    /* Session Status & Global Error */
+    #session-status {
+      margin: auto;
+      padding: 1rem 1.5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--latte-200);
+      border-radius: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      box-shadow: var(--shadow-sm);
+    }
+
+    #error {
+      max-width: 36rem;
+      margin: 1rem auto;
+      padding: 0.85rem 1.1rem;
+      background: #fef3f2;
+      border: 1px solid #fecdca;
+      border-radius: 0.75rem;
+      color: var(--danger);
+      font-weight: 500;
+    }
+
+    /* Login Card */
+    #login {
+      margin: auto;
+      width: min(100% - 2rem, 27rem);
+      background: var(--bg-card);
+      border: 1px solid var(--latte-200);
+      border-radius: 1.25rem;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .login-banner {
+      background: linear-gradient(135deg, var(--espresso-800) 0%, var(--espresso-700) 100%);
+      color: #fffdf9;
+      padding: 2rem 1.75rem 1.75rem;
+      text-align: center;
+      border-bottom: 3px solid var(--latte-500);
+    }
+
+    .brand-mark {
+      width: 3.1rem;
+      height: 3.1rem;
+      margin: 0 auto 0.85rem;
+      border-radius: 0.9rem;
+      background: rgba(255, 253, 249, 0.14);
+      border: 1px solid rgba(255, 253, 249, 0.25);
+      display: grid;
+      place-items: center;
+      color: #fffdf9;
+    }
+
+    .login-banner h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .login-banner p {
+      margin: 0.45rem 0 0;
+      color: var(--latte-200);
+      font-size: 0.9rem;
+    }
+
+    .login-body {
+      padding: 1.75rem;
+    }
+
+    .login-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .oauth-btn {
+      width: 100%;
+      padding: 0.82rem 1rem;
+      border-radius: 0.75rem;
+      font-size: 0.95rem;
+    }
+
+    .oauth-google {
+      background: var(--bg-white);
+      color: var(--espresso-900);
+      border: 1px solid var(--latte-300);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .oauth-google:hover {
+      background: var(--latte-100);
+      border-color: var(--latte-500);
+    }
+
+    .oauth-github {
+      background: var(--espresso-800);
+      color: #fffdf9;
+    }
+
+    .oauth-github:hover {
+      background: var(--espresso-900);
+    }
+
+    .login-footnote {
+      margin: 1.25rem 0 0;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Authenticated App Shell */
+    #app {
+      width: 100%;
+      max-width: 92rem;
+      margin: 0 auto;
+      padding: 1.15rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      background: linear-gradient(135deg, var(--espresso-800) 0%, var(--espresso-700) 100%);
+      color: #fffdf9;
+      padding: 0.9rem 1.35rem;
+      border-radius: 1rem;
+      border-bottom: 3px solid var(--latte-500);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-badge {
+      width: 2.35rem;
+      height: 2.35rem;
+      border-radius: 0.65rem;
+      background: rgba(255, 253, 249, 0.14);
+      border: 1px solid rgba(255, 253, 249, 0.22);
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .header-sub {
+      margin: 0.1rem 0 0;
+      font-size: 0.78rem;
+      color: var(--latte-200);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    #identity {
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.35rem 0.75rem 0.35rem 0.4rem;
+      background: rgba(255, 253, 249, 0.12);
+      border: 1px solid rgba(255, 253, 249, 0.2);
+      border-radius: 999px;
+      color: #fffdf9;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    #identity .avatar {
+      width: 1.65rem;
+      height: 1.65rem;
+      font-size: 0.75rem;
+      background: var(--latte-200);
+      color: var(--espresso-900);
+    }
+
+    #logout {
+      padding: 0.52rem 0.9rem;
+      font-size: 0.84rem;
+      background: rgba(255, 253, 249, 0.14);
+      color: #fffdf9;
+      border: 1px solid rgba(255, 253, 249, 0.28);
+    }
+
+    #logout:hover {
+      background: rgba(255, 253, 249, 0.24);
+    }
+
+    /* Main Workspace Grid */
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 23rem;
+      gap: 1.15rem;
+      margin-top: 1.15rem;
+      flex: 1;
+      align-items: start;
+    }
+
+    /* Video Stage */
+    .stage-card {
+      background: var(--bg-card);
+      border: 1px solid var(--latte-200);
+      border-radius: 1rem;
+      padding: 1.1rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .videos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+      gap: 0.9rem;
+    }
+
+    figure {
+      position: relative;
+      margin: 0;
+      background: #1f1714;
+      border: 1px solid var(--espresso-800);
+      border-radius: 0.85rem;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      background: #18110e;
+    }
+
+    #local {
+      transform: scaleX(-1);
+    }
+
+    .camera-off-overlay {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      background: radial-gradient(circle, #33231d 0%, #1c1310 100%);
+      color: var(--latte-200);
+      font-size: 0.85rem;
+      font-weight: 500;
+      pointer-events: none;
+    }
+
+    figure.camera-muted .camera-off-overlay {
+      display: flex;
+    }
+
+    figcaption {
+      position: absolute;
+      left: 0.65rem;
+      bottom: 0.65rem;
+      max-width: calc(100% - 1.3rem);
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+      background: rgba(31, 23, 20, 0.78);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(215, 204, 200, 0.22);
+      color: #fffdf9;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .person {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .person span:last-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .avatar {
+      position: relative;
+      width: 1.85rem;
+      height: 1.85rem;
+      border-radius: 50%;
+      display: inline-grid;
+      place-items: center;
+      flex: none;
+      background: var(--latte-200);
+      color: var(--espresso-900);
+      font-size: 0.8rem;
+      font-weight: 700;
+      overflow: hidden;
+    }
+
+    figcaption .avatar {
+      width: 1.35rem;
+      height: 1.35rem;
+      font-size: 0.68rem;
+    }
+
+    .avatar img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* Call Control Bar */
+    .control-bar {
+      margin-top: 1rem;
+      padding-top: 0.95rem;
+      border-top: 1px solid var(--latte-200);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    #status {
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.42rem 0.8rem;
+      border-radius: 999px;
+      background: var(--latte-100);
+      border: 1px solid var(--latte-200);
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    #status::before {
+      content: "";
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+      background: var(--latte-500);
+    }
+
+    /* Chat Sidebar */
+    .chat {
+      background: var(--bg-card);
+      border: 1px solid var(--latte-200);
+      border-radius: 1rem;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      height: 36rem;
+      max-height: calc(100vh - 8rem);
+      overflow: hidden;
+    }
+
+    .chat-header {
+      padding: 0.9rem 1.1rem;
+      background: var(--latte-100);
+      border-bottom: 1px solid var(--latte-200);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .chat-header h2 {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--espresso-900);
+    }
+
+    .chat-pill {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background: var(--bg-white);
+      border: 1px solid var(--latte-200);
+      color: var(--text-muted);
+    }
+
+    #chat-log {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      overflow-wrap: anywhere;
+      background:
+        radial-gradient(circle at center, rgba(215, 204, 200, 0.22) 1px, transparent 1px),
+        #f8f4f1;
+      background-size: 16px 16px;
+    }
+
+    .chat-empty {
+      margin: auto;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.83rem;
+      max-width: 15rem;
+      line-height: 1.45;
+    }
+
+    .chat-entry {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.5rem;
+      max-width: 88%;
+    }
+
+    .chat-entry.received {
+      align-self: flex-start;
+    }
+
+    .chat-entry.sent {
+      align-self: flex-end;
+      flex-direction: row-reverse;
+    }
+
+    .bubble {
+      padding: 0.62rem 0.85rem;
+      border-radius: 0.95rem;
+      box-shadow: 0 1px 3px rgba(44, 29, 24, 0.07);
+    }
+
+    .chat-entry.received .bubble {
+      background: var(--bg-white);
+      color: var(--espresso-900);
+      border: 1px solid var(--latte-200);
+      border-bottom-left-radius: 0.25rem;
+    }
+
+    .chat-entry.sent .bubble {
+      background: var(--espresso-700);
+      color: #fffdf9;
+      border-bottom-right-radius: 0.25rem;
+    }
+
+    .bubble-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.65rem;
+      margin-bottom: 0.2rem;
+      font-size: 0.72rem;
+    }
+
+    .chat-entry.received .bubble-meta strong {
+      color: var(--espresso-700);
+    }
+
+    .chat-entry.sent .bubble-meta strong {
+      color: var(--latte-200);
+    }
+
+    .bubble-time {
+      opacity: 0.72;
+      font-size: 0.68rem;
+    }
+
+    .bubble p {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.4;
+      white-space: pre-wrap;
+    }
+
+    #chat-form {
+      padding: 0.75rem;
+      background: var(--bg-card);
+      border-top: 1px solid var(--latte-200);
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    #chat-input {
+      flex: 1;
+      min-width: 0;
+      padding: 0.65rem 0.85rem;
+      background: var(--bg-white);
+      border: 1px solid var(--latte-300);
+      border-radius: 0.65rem;
+      color: var(--espresso-900);
+      font: inherit;
+      font-size: 0.88rem;
+    }
+
+    #chat-input:focus {
+      outline: none;
+      border-color: var(--espresso-700);
+      box-shadow: 0 0 0 3px rgba(93, 64, 55, 0.14);
+    }
+
+    #chat-send {
+      padding: 0.65rem 1rem;
+    }
+
+    @media (max-width: 880px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .chat {
+        height: 26rem;
+        max-height: none;
+      }
+    }
   </style>
 </head>
 <body>
   <section id="login" hidden>
-    <h1>Video call and chat</h1>
-    <p>Sign in to join the group call.</p>
-    <div class="login-actions">
-      <a class="button primary" href="/login/google">Continue with Google</a>
-      <a class="button secondary" href="/login/github">Continue with GitHub</a>
+    <div class="login-banner">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="23 7 16 12 23 17 23 7"></polygon>
+          <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+        </svg>
+      </div>
+      <h1>WebRTC Video &amp; Chat</h1>
+      <p>Sign in with OAuth 2.0 to join the group call</p>
+    </div>
+    <div class="login-body">
+      <div class="login-actions">
+        <a class="button oauth-btn oauth-google" href="/login/google">
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          Continue with Google
+        </a>
+        <a class="button oauth-btn oauth-github" href="/login/github">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
+          </svg>
+          Continue with GitHub
+        </a>
+      </div>
+      <p class="login-footnote">OAuth 2.0 Protected &bull; End-to-End Peer WebRTC</p>
     </div>
   </section>
+
   <main id="app" hidden>
-    <div class="header">
-      <div><h1>Video call and chat</h1><p id="identity"></p></div>
-      <button id="logout" class="secondary" type="button">Log out</button>
-    </div>
+    <header class="header">
+      <div class="brand-title">
+        <div class="brand-badge" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="23 7 16 12 23 17 23 7"></polygon>
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+          </svg>
+        </div>
+        <div>
+          <h1>WebRTC Video &amp; Chat</h1>
+          <p class="header-sub">Authenticated Peer-to-Peer Room</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div id="identity"></div>
+        <button id="logout" type="button">Log out</button>
+      </div>
+    </header>
+
     <div class="layout">
-      <section aria-label="Video call">
+      <section class="stage-card" aria-label="Video call">
         <div class="videos" id="videos">
-          <figure><video id="local" autoplay muted playsinline></video><figcaption>You</figcaption></figure>
+          <figure id="local-tile">
+            <video id="local" autoplay muted playsinline></video>
+            <div class="camera-off-overlay">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 16v1a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2m5.66 0H14a2 2 0 0 1 2 2v3.34l1 1L23 7v10"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+              <span>Camera paused</span>
+            </div>
+            <figcaption>You</figcaption>
+          </figure>
         </div>
-        <div class="controls">
-          <button id="join" class="primary" type="button">Join call</button>
-          <button id="leave" class="secondary" type="button" disabled>Leave call</button>
-          <button id="video-toggle" class="secondary" type="button" aria-pressed="true">Camera on</button>
-          <button id="audio-toggle" class="secondary" type="button" aria-pressed="true">Microphone on</button>
+
+        <div class="control-bar">
+          <div class="controls">
+            <button id="join" class="primary" type="button">Join call</button>
+            <button id="leave" class="danger" type="button" disabled>Leave call</button>
+            <button id="video-toggle" class="secondary" type="button" aria-pressed="true">Camera on</button>
+            <button id="audio-toggle" class="secondary" type="button" aria-pressed="true">Microphone on</button>
+          </div>
+          <p id="status" role="status">Ready to join.</p>
         </div>
-        <p id="status" role="status">Ready to join.</p>
       </section>
+
       <aside class="chat" aria-label="Chat">
-        <h2>Chat</h2>
-        <div id="chat-log" role="log" aria-live="polite"></div>
+        <div class="chat-header">
+          <h2>Room Chat</h2>
+          <span class="chat-pill" id="chat-badge">Waiting</span>
+        </div>
+        <div id="chat-log" role="log" aria-live="polite">
+          <p class="chat-empty" id="chat-empty">Join a call with at least one participant to unlock real-time room chat.</p>
+        </div>
         <form id="chat-form">
-          <input id="chat-input" aria-label="Message" maxlength="1000" placeholder="Write a message" disabled>
+          <input id="chat-input" aria-label="Message" maxlength="1000" placeholder="Write a message..." disabled>
           <button id="chat-send" class="primary" type="submit" disabled>Send</button>
         </form>
       </aside>
     </div>
   </main>
+
   <p id="session-status" role="status">Checking your session...</p>
   <p id="error" role="alert" hidden></p>
+
   <script>
     const login = document.getElementById("login");
     const app = document.getElementById("app");
@@ -84,12 +799,14 @@
     const leave = document.getElementById("leave");
     const status = document.getElementById("status");
     const localVideo = document.getElementById("local");
+    const localTile = document.getElementById("local-tile");
     const videos = document.getElementById("videos");
     const videoToggle = document.getElementById("video-toggle");
     const audioToggle = document.getElementById("audio-toggle");
     const chatInput = document.getElementById("chat-input");
     const chatSend = document.getElementById("chat-send");
     const chatLog = document.getElementById("chat-log");
+    const chatBadge = document.getElementById("chat-badge");
     const enabled = { video: true, audio: true };
     const iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
 
@@ -104,45 +821,78 @@
 
     function setStatus(message) { status.textContent = message; }
     function showError(message) { errorBox.textContent = message; errorBox.hidden = false; }
+
+    function resetChatLog() {
+      const empty = document.createElement("p");
+      empty.className = "chat-empty";
+      empty.id = "chat-empty";
+      empty.textContent = "Join a call with at least one participant to unlock real-time room chat.";
+      chatLog.replaceChildren(empty);
+    }
+
     function setChatReady(ready) {
       chatReady = ready;
       chatInput.disabled = !ready;
       chatSend.disabled = !ready;
+      chatBadge.textContent = ready ? "Live" : "Waiting";
     }
+
     function avatar(user) {
       const icon = document.createElement("span");
       icon.className = "avatar";
-      icon.textContent = (user.name || "P").trim().charAt(0).toUpperCase() || "P";
+      const displayName = user.name || user.login || user.email || "P";
+      icon.textContent = displayName.trim().charAt(0).toUpperCase() || "P";
       try {
-        const url = new URL(user.picture);
-        const host = url.hostname.toLowerCase();
-        if (url.protocol === "https:" &&
-            (host === "avatars.githubusercontent.com" || host.endsWith(".googleusercontent.com"))) {
-          const image = document.createElement("img");
-          image.alt = "";
-          image.referrerPolicy = "no-referrer";
-          image.addEventListener("error", () => image.remove());
-          image.src = url.href;
-          icon.prepend(image);
+        const picUrl = user.picture || user.avatar_url;
+        if (picUrl) {
+          const url = new URL(picUrl);
+          const host = url.hostname.toLowerCase();
+          if (url.protocol === "https:" &&
+              (host === "avatars.githubusercontent.com" || host.endsWith(".googleusercontent.com"))) {
+            const image = document.createElement("img");
+            image.alt = "";
+            image.referrerPolicy = "no-referrer";
+            image.addEventListener("error", () => image.remove());
+            image.src = url.href;
+            icon.prepend(image);
+          }
         }
       } catch {
-        // A missing or invalid provider picture uses the initial instead.
+        // Fallback to initial letter if URL is missing or invalid.
       }
       return icon;
     }
-    function addChat(user, text) {
+
+    function addChat(user, text, isSelf = false) {
+      const emptyState = document.getElementById("chat-empty");
+      if (emptyState) emptyState.remove();
+
       const entry = document.createElement("div");
-      entry.className = "chat-entry";
-      const content = document.createElement("div");
+      entry.className = `chat-entry ${isSelf ? "sent" : "received"}`;
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+
+      const meta = document.createElement("div");
+      meta.className = "bubble-meta";
+
       const name = document.createElement("strong");
-      name.textContent = user.name;
+      name.textContent = isSelf ? "You" : user.name;
+
+      const time = document.createElement("span");
+      time.className = "bubble-time";
+      time.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
       const body = document.createElement("p");
       body.textContent = text;
-      content.append(name, body);
-      entry.append(avatar(user), content);
+
+      meta.append(name, time);
+      bubble.append(meta, body);
+      entry.append(avatar(user), bubble);
       chatLog.appendChild(entry);
       chatLog.scrollTop = chatLog.scrollHeight;
     }
+
     function removeParticipant(id) {
       const participant = participants.get(id);
       if (!participant) return;
@@ -154,6 +904,7 @@
       setChatReady(participants.size > 0);
       setStatus(participants.size ? `${participants.size} participant(s) in the call.` : "Waiting for participants...");
     }
+
     function addParticipant(id, user) {
       if (participants.has(id)) return participants.get(id);
       const tile = document.createElement("figure");
@@ -173,6 +924,7 @@
       setStatus(`${participants.size} participant(s) in the call.`);
       return participant;
     }
+
     function cleanup(message) {
       generation++;
       if (socket) {
@@ -193,13 +945,16 @@
       setChatReady(false);
       setStatus(message);
     }
+
     function send(data) {
       if (!socket || socket.readyState !== WebSocket.OPEN) throw new Error("Signaling disconnected");
       socket.send(JSON.stringify(data));
     }
+
     function sendSignal(id, data) {
       send({ kind: "signal", target: id, data });
     }
+
     function createPeer(participant, answering = false) {
       const current = new RTCPeerConnection({ iceServers });
       const incoming = new MediaStream();
@@ -229,6 +984,7 @@
       };
       return current;
     }
+
     async function handleMessage(text, myGeneration) {
       if (myGeneration !== generation) return;
       const message = JSON.parse(text);
@@ -255,8 +1011,11 @@
         return;
       }
       if (message.kind === "chat") {
-        const user = message.from === selfId ? selfUser : participants.get(message.from)?.user;
-        if (user && typeof message.text === "string" && message.text.length <= 1000) addChat(user, message.text);
+        const isSelf = message.from === selfId;
+        const user = isSelf ? selfUser : participants.get(message.from)?.user;
+        if (user && typeof message.text === "string" && message.text.length <= 1000) {
+          addChat(user, message.text, isSelf);
+        }
         return;
       }
       if (message.kind !== "signal") return;
@@ -292,6 +1051,7 @@
         else participant.candidates.push(data.candidate);
       }
     }
+
     join.addEventListener("click", async () => {
       join.disabled = true;
       leave.disabled = false;
@@ -309,6 +1069,7 @@
         }
         stream = acquired;
         localVideo.srcObject = stream;
+        localTile.classList.toggle("camera-muted", !enabled.video);
         videoToggle.disabled = false;
         audioToggle.disabled = false;
         socket = new WebSocket(`${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/signal`);
@@ -328,6 +1089,7 @@
         if (myGeneration === generation) cleanup("Could not access the selected devices or start signaling.");
       }
     });
+
     async function toggleMedia(kind, button) {
       const desired = !enabled[kind];
       const myGeneration = generation;
@@ -356,6 +1118,7 @@
           if (track) track.enabled = desired;
         }
         enabled[kind] = desired;
+        if (kind === "video") localTile.classList.toggle("camera-muted", !desired);
         button.setAttribute("aria-pressed", String(desired));
         button.textContent = `${kind === "video" ? "Camera" : "Microphone"} ${desired ? "on" : "off"}`;
       } catch (error) {
@@ -377,9 +1140,11 @@
         if (myGeneration === generation) button.disabled = false;
       }
     }
+
     videoToggle.addEventListener("click", () => toggleMedia("video", videoToggle));
     audioToggle.addEventListener("click", () => toggleMedia("audio", audioToggle));
     leave.addEventListener("click", () => cleanup("You left the call."));
+
     document.getElementById("chat-form").addEventListener("submit", event => {
       event.preventDefault();
       const text = chatInput.value.trim();
@@ -396,6 +1161,7 @@
         setStatus("Could not send message. Please rejoin the call.");
       }
     });
+
     document.getElementById("logout").addEventListener("click", async () => {
       try {
         const response = await fetch("/logout", { method: "POST" });
@@ -404,12 +1170,13 @@
         app.hidden = true;
         login.hidden = false;
         errorBox.hidden = true;
-        chatLog.replaceChildren();
+        resetChatLog();
       } catch (error) {
         console.error("Logout failed:", error);
         showError("Could not log out. Please try again.");
       }
     });
+
     async function checkSession() {
       try {
         const response = await fetch("/api/me", { cache: "no-store" });
@@ -418,12 +1185,15 @@
           if (!app.hidden) cleanup("Session expired. Please sign in again.");
           app.hidden = true;
           login.hidden = false;
-          chatLog.replaceChildren();
+          resetChatLog();
           return;
         }
         if (!response.ok) throw new Error("Session request failed");
         const user = await response.json();
-        document.getElementById("identity").textContent = `Signed in as ${user.name || user.login || user.email || "user"}`;
+        const identity = document.getElementById("identity");
+        const label = document.createElement("span");
+        label.textContent = user.name || user.login || user.email || "User";
+        identity.replaceChildren(avatar(user), label);
         login.hidden = true;
         app.hidden = false;
       } catch (error) {
@@ -431,6 +1201,7 @@
         showError("Could not check your session. Please refresh the page.");
       }
     }
+
     checkSession();
     setInterval(checkSession, 60000);
     window.addEventListener("beforeunload", () => cleanup("Call ended."));
